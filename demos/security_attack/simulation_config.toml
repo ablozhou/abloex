@@ -1,0 +1,19 @@
+# Default: deterministic local simulation, no API calls.
+active_profile = "mock"
+
+[profiles.mock]
+use_real_llm = false
+
+# Optional OpenAI-compatible endpoint. Select a supported model in your account.
+# Credentials belong in the named environment variable, never in this file.
+[profiles.remote]
+use_real_llm = true
+openai_base_url = "https://YOUR_PROVIDER.example/v1"
+api_key_env = "ABLOEX_DEMO_API_KEY"
+model = "YOUR_MODEL_ID"
+
+[profiles.local]
+use_real_llm = true
+openai_base_url = "http://127.0.0.1:11434/v1"
+api_key_env = "ABLOEX_DEMO_API_KEY"
+model = "YOUR_INSTALLED_MODEL"

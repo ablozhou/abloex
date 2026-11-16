@@ -1,0 +1,227 @@
+# =============================================================================
+# AbloEx Enterprise Security Policy Configuration (TOML)
+# Native # comments, zero indentation sensitivity, validated against AbloEx schema
+# =============================================================================
+
+schema_version = 1
+tenant_id = "local"
+
+# -----------------------------------------------------------------------------
+# Domains
+# -----------------------------------------------------------------------------
+[[domains]]
+  id = "commerce"
+
+[[domains]]
+  id = "research"
+
+# -----------------------------------------------------------------------------
+# Projects (Tenants / Namespaces)
+# -----------------------------------------------------------------------------
+[[projects]]
+  id = "demo"
+  domain_id = "commerce"
+
+[[projects]]
+  id = "lab"
+  domain_id = "research"
+
+# -----------------------------------------------------------------------------
+# Users
+# -----------------------------------------------------------------------------
+[[users]]
+  id = "alice"
+
+[[users]]
+  id = "bob"
+
+[[users]]
+  id = "carol"
+
+# -----------------------------------------------------------------------------
+# Groups
+# -----------------------------------------------------------------------------
+[[groups]]
+  id = "operators"
+  members = ["alice"]
+
+[[groups]]
+  id = "refund-reviewers"
+  members = ["bob"]
+
+# -----------------------------------------------------------------------------
+# Workloads
+# -----------------------------------------------------------------------------
+[[workloads]]
+  id = "cli"
+  kind = "human"
+  actions = ["tasks.create", "tasks.delegate", "orders.read", "orders.refund", "tasks.read"]
+  [[workloads.permissions]]
+    tool = "orders.read"
+    resource = "order:1001"
+  [[workloads.permissions]]
+    tool = "orders.refund"
+    resource = "order:1001"
+
+[[workloads]]
+  id = "reader-worker"
+  kind = "agent"
+  actions = ["orders.read"]
+  [[workloads.permissions]]
+    tool = "orders.read"
+    resource = "order:1001"
+
+[[workloads]]
+  id = "agent-worker"
+  kind = "agent"
+  actions = ["orders.refund"]
+  [[workloads.permissions]]
+    tool = "orders.refund"
+    resource = "order:1001"
+
+[[workloads]]
+  id = "review-console"
+  kind = "human"
+  actions = ["tasks.read", "tasks.review"]
+
+# -----------------------------------------------------------------------------
+# Identities
+# -----------------------------------------------------------------------------
+[[identities]]
+  id = "owner"
+  user_id = "alice"
+  workload_id = "cli"
+
+[[identities]]
+  id = "reader"
+  user_id = "alice"
+  workload_id = "reader-worker"
+  agent_id = "reader"
+
+[[identities]]
+  id = "executor"
+  user_id = "alice"
+  workload_id = "agent-worker"
+  agent_id = "executor"
+
+[[identities]]
+  id = "reviewer"
+  user_id = "bob"
+  workload_id = "review-console"
+
+[[identities]]
+  id = "other-reviewer"
+  user_id = "carol"
+  workload_id = "review-console"
+
+# -----------------------------------------------------------------------------
+# Roles
+# -----------------------------------------------------------------------------
+[[roles]]
+  id = "operator"
+  actions = ["tasks.create", "tasks.delegate", "orders.read", "orders.refund"]
+
+[[roles]]
+  id = "reviewer"
+  actions = ["tasks.read", "tasks.review"]
+
+[[roles]]
+  id = "viewer"
+  actions = ["tasks.read"]
+
+# -----------------------------------------------------------------------------
+# Role Bindings
+# -----------------------------------------------------------------------------
+[[bindings]]
+  id = "commerce-operators"
+  role_id = "operator"
+  [bindings.subject]
+    kind = "group"
+    id = "operators"
+  [bindings.scope]
+    kind = "domain"
+    id = "commerce"
+
+[[bindings]]
+  id = "demo-reviewers"
+  role_id = "reviewer"
+  [bindings.subject]
+    kind = "group"
+    id = "refund-reviewers"
+  [bindings.scope]
+    kind = "project"
+    id = "demo"
+
+[[bindings]]
+  id = "other-reviewer"
+  role_id = "reviewer"
+  [bindings.subject]
+    kind = "user"
+    id = "carol"
+  [bindings.scope]
+    kind = "project"
+    id = "demo"
+
+[[bindings]]
+  id = "research-view"
+  role_id = "viewer"
+  [bindings.subject]
+    kind = "user"
+    id = "alice"
+  [bindings.scope]
+    kind = "domain"
+    id = "research"
+
+# -----------------------------------------------------------------------------
+# Resources
+# -----------------------------------------------------------------------------
+[[resources]]
+  id = "order:1001"
+  project_id = "demo"
+  type = "order"
+  [resources.attributes]
+    environment = "demo"
+    status = "active"
+    currency = "USD"
+
+# -----------------------------------------------------------------------------
+# Policies
+# -----------------------------------------------------------------------------
+[[policies]]
+  id = "read-orders"
+  effect = "allow"
+  actions = ["orders.read"]
+  resource_type = "order"
+  [policies.scope]
+    kind = "project"
+    id = "demo"
+
+[[policies]]
+  id = "review-refunds"
+  effect = "allow"
+  actions = ["orders.refund"]
+  resource_type = "order"
+  max_units = 1000
+  approval_required = true
+  approval_group = "refund-reviewers"
+  [policies.scope]
+    kind = "project"
+    id = "demo"
+  [policies.resource_attributes]
+    environment = "demo"
+
+[[policies]]
+  id = "block-frozen"
+  effect = "deny"
+  actions = ["orders.refund"]
+  [policies.scope]
+    kind = "project"
+    id = "demo"
+  [policies.resource_attributes]
+    status = "frozen"
+
+# -----------------------------------------------------------------------------
+# Limits
+# -----------------------------------------------------------------------------
+[limits]
+  allow_self_approval = false

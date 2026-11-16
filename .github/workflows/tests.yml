@@ -1,0 +1,48 @@
+name: tests
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  reference-implementation:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python: ['3.11', '3.14']
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m pip install -e ".[http,mcp,langgraph,identity,otel,adk,test,dev]"
+      - run: python -m ruff check src tests demos
+      - run: python -m ruff format --check src tests demos
+      - run: python -m unittest discover -s tests -v
+      - run: python -m demos.security_pipeline
+      - run: python -m demos.security_attack --auto
+      - run: python -m demos.security_attack --mode naive --auto
+      - run: python -m pip check
+      - run: python -m build
+  postgres:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_PASSWORD: integration-only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      ABLOEX_TEST_POSTGRES_DSN: postgresql://postgres:integration-only@127.0.0.1:5432/postgres
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      - run: python -m pip install -e ".[postgres]"
+      - run: python -m unittest tests.test_postgres -v

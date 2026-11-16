@@ -1,0 +1,13 @@
+# =============================================================================
+# AbloEx Offline Action Explanation Request (TOML)
+# Sample offline action compliance evaluation request
+# =============================================================================
+identity = "executor"
+project_id = "demo"
+tool = "orders.refund"
+resource = "order:1001"
+units = 500
+capabilities = []
+
+[arguments]
+  amount = 500

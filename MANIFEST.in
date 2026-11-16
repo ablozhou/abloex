@@ -1,0 +1,9 @@
+include LICENSE NOTICE README.md README_cn.md CONTRIBUTING*.md SECURITY*.md
+recursive-include docs *.md
+recursive-include config *.toml
+recursive-include demos *.py *.md *.toml *.yaml
+recursive-include tests *.py
+recursive-include .github *.yml
+prune demos/security_attack/mock_vault
+prune demos/mock_vault
+global-exclude *.py[cod] *.key *.pem *.sqlite* *.log
