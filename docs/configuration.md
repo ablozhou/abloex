@@ -79,14 +79,17 @@ tenant_id = "local"
 | `tenant_id` | Required exact tenant ID; one tenant per snapshot |
 | `domains` | `[{"id":"commerce"}]`; flat scope boundaries |
 | `projects` | `[{"id":"demo","domain_id":"commerce"}]` |
-| `users` | `{id, kind?, enabled?}`; kind `human` (default) or `service`; enabled defaults true |
+| `users` | `{id, kind?, enabled?, attributes?}`; kind `human` (default) or `service`; enabled defaults true |
 | `groups` | `{id, members:[user_id]}`; optional, defaults empty; no nested groups |
-| `workloads` | `{id, kind, actions, permissions?}`; kind `human`, `agent` or `service` |
-| `identities` | `{id, user_id, workload_id, agent_id?}`; ID is a trusted adapter alias |
+| `workloads` | `{id, kind, actions, permissions?, attributes?}`; kind `human`, `agent` or `service` |
+| `identities` | `{id, user_id, workload_id, agent_id?, attributes?}`; ID is a trusted adapter alias |
 | `roles` | `{id, actions:[action_id]}` |
 | `bindings` | `{id, subject:{kind,id}, role_id, scope:{kind,id}}` |
 | `resources` | `{id, project_id, type, attributes?}` |
 | `policies` | Resource action rules described below |
+| `rule_engine` | Optional global rule engine: `"native"` (default), `"cel"`, `"cedar"`, `"rego"`, or `"opa"` |
+| `rule_policies` | Optional inline external policy map (keyed by rule ID, for Cedar / Rego packs), included in policy digest |
+| `environment_attributes` | Optional trusted environment attribute map (e.g., `region = "us-east"`) |
 | `limits` | Optional global limits described below |
 | `disclosures` | Optional sender/recipient/destination/field rules; default empty (deny disclosure) |
 
@@ -170,14 +173,47 @@ The resource registry belongs to the active policy snapshot. For changing busine
 | `roles` | `[]`: no extra role filter. Otherwise at least one current scoped role must match |
 | `resource_ids` | `[]`: all registered resources satisfying other selectors. Otherwise exact listed IDs |
 | `resource_type` | `null`: any type; otherwise exact type |
+| `principal_attributes` | `{}`: exact equality conditions on merged trusted subject attributes (`User` < `Workload` < `Identity`) |
 | `resource_attributes` | `{}`: exact equality conditions on trusted resource metadata |
 | `argument_equals` | `{}`: exact equality conditions on top-level connector-validated arguments |
+| `condition` | `null`: optional ABAC expression or policy query evaluated by `rule_engine` or `condition_engine` |
+| `condition_engine` | `null`: optional per-rule engine override (`"cel"`, `"cedar"`, `"rego"`, or `"opa"`) |
 | `max_units` | `0`: per-action maximum. Set explicitly for nonzero-cost actions |
 | `required_capabilities` | `[]`: all listed strings must be declared by the trusted connector/backend |
 | `approval_required` | `false`; true requires an eligible human approval |
 | `approval_group` | `null`; when set must reference a group and requires `approval_required=true` |
 
-Rule scope/action/role/resource ID/type selectors first identify relevant rules. Missing keys in a relevant rule's attribute/argument conditions **deny the action** with `POLICY_ATTRIBUTE_MISSING`, even if another rule would allow it. Existing keys with nonmatching values cause that rule not to match. Equality is type-sensitive: `true`, `1` and `"1"` are different. Conditions support top-level scalar equality only, not paths, arrays, ranges or expressions.
+Rule scope/action/role/resource ID/type selectors first identify relevant rules. Missing keys in a relevant rule's principal/resource attribute or argument conditions **deny the action** with `POLICY_ATTRIBUTE_MISSING`, even if another rule would allow it. Existing keys with nonmatching values cause that rule not to match. Equality is type-sensitive: `true`, `1` and `"1"` are different. When `condition` is set, the kernel synchronously evaluates the 4-tuple ABAC context (`principal`, `resource`, `args`/`units`, `environment`) in-process via the configured cloud rule engine (Google CEL, AWS Cedar, or Microsoft Regorus/OPA Rego); missing packages or evaluation errors fail closed with `RULE_ENGINE_UNAVAILABLE` or `RULE_EVALUATION_ERROR`.
+
+### Full ABAC + RBAC Example (Google CEL / AWS Cedar / Microsoft Regorus)
+
+```toml
+rule_engine = "cel" # Options: "native" | "cel" | "cedar" | "rego" | "opa"
+
+[environment_attributes]
+  region = "us-east"
+
+[[users]]
+  id = "alice"
+  [users.attributes]
+    department = "finance"
+    clearance = 3
+
+[[policies]]
+  id = "abac-refund-window"
+  effect = "allow"
+  actions = ["orders.refund"]
+  roles = ["operator"] # Compatible with RBAC role filtering
+  max_units = 1000
+  approval_required = true
+  approval_group = "refund-reviewers"
+  [policies.scope]
+    kind = "project"
+    id = "demo"
+  [policies.principal_attributes]
+    department = "finance"
+  condition = "principal.attributes.clearance >= 3 && args.amount <= 500 && environment.region == 'us-east'"
+```
 
 Any matching deny produces `EXPLICIT_DENY`. Without a matching allow, the result is `POLICY_DENIED`. Matching allow rules combine conservatively: cost must satisfy every maximum, all backend capabilities must exist, and any approval requirement applies. The reviewer must belong to **every** named approval group across matching rules and ancestor decisions. This is one reviewer in the intersection of groups, not multiple approvals; an empty eligible intersection cannot be approved. Deny rules cannot carry nonzero limits or execution/approval obligations.
 

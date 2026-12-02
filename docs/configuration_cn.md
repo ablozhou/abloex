@@ -79,14 +79,17 @@ tenant_id = "local"
 | `tenant_id` | 必填租户 ID；一个快照一个租户 |
 | `domains` | `[{"id":"commerce"}]`，扁平业务域 |
 | `projects` | `[{"id":"demo","domain_id":"commerce"}]` |
-| `users` | `{id, kind?, enabled?}`；kind 默认 human，也支持 service；enabled 默认 true |
+| `users` | `{id, kind?, enabled?, attributes?}`；kind 默认 human，也支持 service；enabled 默认 true |
 | `groups` | `{id, members:[user_id]}`，可省略，默认空数组，不支持嵌套组 |
-| `workloads` | `{id, kind, actions, permissions?}`；kind 为 human、agent 或 service |
-| `identities` | `{id, user_id, workload_id, agent_id?}`；id 是可信适配器使用的身份别名 |
+| `workloads` | `{id, kind, actions, permissions?, attributes?}`；kind 为 human、agent 或 service |
+| `identities` | `{id, user_id, workload_id, agent_id?, attributes?}`；id 是可信适配器使用的身份别名 |
 | `roles` | `{id, actions:[action_id]}` |
 | `bindings` | `{id, subject:{kind,id}, role_id, scope:{kind,id}}` |
 | `resources` | `{id, project_id, type, attributes?}` |
 | `policies` | 下文的资源动作规则 |
+| `rule_engine` | 可选全局规则引擎：`"native"`（默认）、`"cel"`、`"cedar"`、`"rego"` 或 `"opa"` |
+| `rule_policies` | 可选内联外部策略文本字典（键为规则 ID，用于 Cedar / Rego 策略包），参与策略版本摘要 |
+| `environment_attributes` | 可选可信环境属性字典（供 ABAC 规则读取，如 `region = "us-east"`） |
 | `limits` | 可选全局限制，见下文 |
 | `disclosures` | 可选发送者/接收者/目的地/字段规则，缺省空列表拒绝披露 |
 
@@ -168,16 +171,49 @@ subject.kind 为 user/group；scope.kind 为 tenant/domain/project，ID 必须�
 | --- | --- |
 | id、effect、actions、scope | 必填；effect 为 allow/deny；actions 为非空精确连接器动作数组 |
 | roles | `[]`，不额外筛选角色；非空时至少匹配一个当前作用域角色 |
-| resource_ids | `[]`，选择符合其他条件的所有已注册资源；非空时精确匹配列出的 ID |
-| resource_type | `null`，不限类型；否则精确匹配 |
-| resource_attributes | `{}`，可信资源元数据的精确相等条件 |
-| argument_equals | `{}`，连接器验证后顶层参数的精确相等条件 |
-| max_units | `0`，单次动作最大成本；非零成本必须显式设置 |
+| `resource_ids` | `[]`，选择符合其他条件的所有已注册资源；非空时精确匹配列出的 ID |
+| `resource_type` | `null`，不限类型；否则精确匹配 |
+| `principal_attributes` | `{}`，可信主体元数据（合并 `User` < `Workload` < `Identity` 属性）的精确相等条件 |
+| `resource_attributes` | `{}`，可信资源元数据的精确相等条件 |
+| `argument_equals` | `{}`，连接器验证后顶层参数的精确相等条件 |
+| `condition` | `null`，可选 ABAC 规则表达式或策略查询（配合 `rule_engine` 或 `condition_engine` 使用） |
+| `condition_engine` | `null`，可选单条规则覆盖引擎：`"cel"`、`"cedar"`、`"rego"` 或 `"opa"` |
+| `max_units` | `0`，单次动作最大成本；非零成本必须显式设置 |
 | required_capabilities | `[]`，可信连接器/后端必须声明全部所列能力 |
 | approval_required | `false`，为 true 时要求合格人类审批 |
 | approval_group | `null`；设置时必须引用已存在的组，且 approval_required=true |
 
-先按作用域、动作、角色、资源 ID 和类型筛选相关规则。相关规则的资源属性/参数条件引用了缺失键时，**整个动作被拒绝**，返回 `POLICY_ATTRIBUTE_MISSING`，即使另有允许规则。键存在但值不匹配时，该规则不命中。比较严格区分类型：true、1、"1" 不同。仅支持顶层标量相等，不支持路径、数组、范围或表达式。
+先按作用域、动作、角色、资源 ID 和类型筛选相关规则。相关规则的主体属性/资源属性/参数条件引用了缺失键时，**整个动作被拒绝**，返回 `POLICY_ATTRIBUTE_MISSING`，即使另有允许规则。键存在但值不匹配时，该规则不命中。比较严格区分类型：true、1、"1" 不同。若配置了 `condition`，则在进程内同步调用对应三大云规则引擎（Google CEL、AWS Cedar 或 Microsoft Regorus/OPA Rego）进行确定性四元组 ABAC 求值（包含 `principal`、`resource`、`args`/`units`、`environment`）；若引擎依赖未安装或求值失败，内核严格 Fail-Closed 返回 `RULE_ENGINE_UNAVAILABLE` 或 `RULE_EVALUATION_ERROR`。
+
+### 完整 ABAC + RBAC 示例（Google CEL / AWS Cedar / Microsoft Regorus）
+
+```toml
+rule_engine = "cel" # 可选: "native" | "cel" | "cedar" | "rego" | "opa"
+
+[environment_attributes]
+  region = "us-east"
+
+[[users]]
+  id = "alice"
+  [users.attributes]
+    department = "finance"
+    clearance = 3
+
+[[policies]]
+  id = "abac-refund-window"
+  effect = "allow"
+  actions = ["orders.refund"]
+  roles = ["operator"] # 兼容 RBAC 角色过滤
+  max_units = 1000
+  approval_required = true
+  approval_group = "refund-reviewers"
+  [policies.scope]
+    kind = "project"
+    id = "demo"
+  [policies.principal_attributes]
+    department = "finance"
+  condition = "principal.attributes.clearance >= 3 && args.amount <= 500 && environment.region == 'us-east'"
+```
 
 任一拒绝规则命中即返回 `EXPLICIT_DENY`；没有允许规则命中则 `POLICY_DENIED`。多条允许规则保守合并：满足每个成本上限、全部后端能力要求，任一规则要求审批就必须审批。审批人必须属于所有命中规则及祖先决策要求的**每一个审批组**。这是一个同时满足组交集的人审批，不是多个人分别审批；交集无人符合时无法批准。拒绝规则不能携带非零额度或执行/审批义务。
 

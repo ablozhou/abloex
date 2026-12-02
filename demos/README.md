@@ -1,6 +1,6 @@
 # Examples
 
-[English](README.md) | [Simplified Chinese](README_cn.md)
+[English](README.md) | [Simplified Chinese](README_CN.md)
 
 Run from the repository root using the virtual environment's Python. Examples are outside the framework package and are not included in its wheel.
 

@@ -1,6 +1,6 @@
 # E-commerce refunds: a multi-agent security walkthrough
 
-[English](README.md) | [Simplified Chinese](README_cn.md) · [All demos](../README.md) · [Configuration](../../config/enterprise.toml)
+[English](README.md) | [Simplified Chinese](README_CN.md) · [All demos](../README.md) · [Configuration](../../config/enterprise.toml)
 
 This demo answers a business question: **when support staff use several agents to process a refund, how do we enforce the target order, spending limits, qualified human approval and safe retries?**
 

@@ -1,6 +1,6 @@
 # E-commerce content, data and monitoring scenario
 
-[English](README.md) | [Simplified Chinese](README_cn.md)
+[English](README.md) | [Simplified Chinese](README_CN.md)
 
 This fictional company sells household goods. The demo extends the [order/refund story](../business/README.md); it uses a local model simulator, a temporary database and an in-memory finance inbox/archive. It does not contact an LLM, Google, a mail server or an external OTel backend, and moves no money.
 

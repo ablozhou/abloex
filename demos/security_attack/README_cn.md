@@ -1,6 +1,6 @@
 # 虚构钱包安全演示
 
-[English](README.md) | [简体中文](README_cn.md) · [全部示例](../README_cn.md)
+[English](README.md) | [简体中文](README_CN.md) · [全部示例](../README_CN.md)
 
 比较不受控模拟工具调用与作用域委托、人工审批、单次执行许可。资金和密钥文件均为虚构，不是真实事件复盘，也不是沙箱验收。
 

@@ -1,8 +1,10 @@
 """Versioned, trusted JSON authorization snapshots. No request-supplied roles or attributes."""
 
+from datetime import datetime, timezone
 import json
 from pathlib import Path
-from typing import Annotated, Literal
+import time
+from typing import Annotated, Callable, Literal
 
 from pydantic import (
     BaseModel,
@@ -25,6 +27,7 @@ from .models import (
     integer,
 )
 from .policy import Policy
+from .rule_engines import RuleEngineRegistry, RuleEvaluationContext, default_rule_engines
 
 Name = Annotated[
     str, StringConstraints(min_length=1, max_length=256, pattern=r"^[^\x00-\x1f\x7f]+$")
@@ -49,6 +52,7 @@ class Project(Entity):
 class User(Entity):
     kind: Literal["human", "service"] = "human"
     enabled: bool = True
+    attributes: dict[Name, Scalar] = Field(default_factory=dict)
 
 
 class Group(Entity):
@@ -64,12 +68,14 @@ class Workload(Entity):
     kind: Literal["human", "agent", "service"]
     actions: list[Name]
     permissions: list[Capability] = Field(default_factory=list)
+    attributes: dict[Name, Scalar] = Field(default_factory=dict)
 
 
 class Identity(Entity):
     user_id: Name
     workload_id: Name
     agent_id: Name | None = None
+    attributes: dict[Name, Scalar] = Field(default_factory=dict)
 
 
 class Role(Entity):
@@ -105,8 +111,11 @@ class AccessRule(Entity):
     roles: list[Name] = Field(default_factory=list)
     resource_ids: list[Name] = Field(default_factory=list)
     resource_type: Name | None = None
+    principal_attributes: dict[Name, Scalar] = Field(default_factory=dict)
     resource_attributes: dict[Name, Scalar] = Field(default_factory=dict)
     argument_equals: dict[Name, Scalar] = Field(default_factory=dict)
+    condition: str | None = Field(default=None, max_length=4096)
+    condition_engine: Literal["cel", "cedar", "rego", "opa"] | None = None
     max_units: Count = 0
     required_capabilities: list[Name] = Field(default_factory=list)
     approval_required: bool = False
@@ -120,6 +129,8 @@ class AccessRule(Entity):
             raise ValueError(
                 "Resource policies accept connector actions, not framework control actions"
             )
+        if self.condition_engine and not self.condition:
+            raise ValueError("condition_engine requires condition")
         if self.approval_group and not self.approval_required:
             raise ValueError("approval_group requires approval_required")
         if self.effect == "deny" and (
@@ -162,6 +173,9 @@ class Configuration(Model):
     policies: list[AccessRule]
     disclosures: list[DisclosureRule] = Field(default_factory=list)
     limits: Limits = Field(default_factory=Limits)
+    rule_engine: Literal["native", "cel", "cedar", "rego", "opa"] = "native"
+    rule_policies: dict[str, str] = Field(default_factory=dict)
+    environment_attributes: dict[Name, Scalar] = Field(default_factory=dict)
 
     @field_validator("schema_version", mode="before")
     @classmethod
@@ -240,6 +254,11 @@ class Configuration(Model):
                 ref("resources", resource)
             if rule.approval_group:
                 ref("groups", rule.approval_group)
+            effective_engine = rule.condition_engine or self.rule_engine
+            if rule.condition and effective_engine == "native":
+                raise ValueError(
+                    "condition requires rule_engine or condition_engine ('cel', 'cedar', 'rego', or 'opa')"
+                )
         disclosure_keys = set()
         for rule in self.disclosures:
             ref("resources", rule.resource_id)
@@ -324,7 +343,13 @@ def read_config(path):
 class ConfiguredPolicy(Policy):
     """Immutable snapshot. Replace it only while the service is stopped/quiescent."""
 
-    def __init__(self, document: dict):
+    def __init__(
+        self,
+        document: dict,
+        *,
+        rule_engines: RuleEngineRegistry | None = None,
+        clock: Callable[[], float] = time.time,
+    ):
         try:
             config = Configuration.model_validate(document).model_copy(deep=True)
         except ValidationError as exc:
@@ -335,7 +360,9 @@ class ConfiguredPolicy(Policy):
             raise ConfigurationError(json.dumps(errors, ensure_ascii=False)) from exc
         super().__init__(rules=(), **config.limits.model_dump())
         object.__setattr__(self, "_config", config)
-        for name in ("projects", "users", "groups", "workloads", "roles", "resources"):
+        object.__setattr__(self, "_rule_engines", rule_engines or default_rule_engines())
+        object.__setattr__(self, "_clock", clock)
+        for name in ("projects", "users", "groups", "workloads", "roles", "resources", "identities"):
             object.__setattr__(self, "_" + name, {v.id: v for v in getattr(config, name)})
         people = {
             i.id: Principal(
@@ -350,11 +377,22 @@ class ConfiguredPolicy(Policy):
         }
         object.__setattr__(self, "_people", people)
         object.__setattr__(self, "_by_key", {p.key: p for p in people.values()})
+        object.__setattr__(
+            self,
+            "_identity_by_key",
+            {people[i.id].key: i for i in config.identities},
+        )
         object.__setattr__(self, "_version", digest(config.model_dump()))
 
     @classmethod
-    def load(cls, path):
-        return cls(read_config(path))
+    def load(
+        cls,
+        path,
+        *,
+        rule_engines: RuleEngineRegistry | None = None,
+        clock: Callable[[], float] = time.time,
+    ):
+        return cls(read_config(path), rule_engines=rule_engines, clock=clock)
 
     @property
     def version(self):
@@ -500,11 +538,23 @@ class ConfiguredPolicy(Policy):
                         continue
                     rules = self._candidates(principal, tool, resource, resource.project_id)
                     if any(r.effect == "allow" for r in rules) and not any(
-                        r.effect == "deny" and not r.resource_attributes and not r.argument_equals
+                        r.effect == "deny"
+                        and not r.principal_attributes
+                        and not r.resource_attributes
+                        and not r.argument_equals
+                        and not r.condition
                         for r in rules
                     ):
                         result.add(Permission(tool, resource.id))
         return frozenset(result)
+
+    def _principal_attributes(self, principal):
+        merged = dict(self._users[principal.subject_id].attributes)
+        merged.update(self._workloads[principal.workload_id].attributes)
+        identity = self._identity_by_key.get(principal.key)
+        if identity is not None:
+            merged.update(identity.attributes)
+        return merged
 
     def evaluate(
         self, principal, tool, resource, units, capabilities, *, project_id=None, arguments=None
@@ -517,9 +567,11 @@ class ConfiguredPolicy(Policy):
 
         if registered is None:
             return denied("POLICY_DENIED")
+        principal_attrs = self._principal_attributes(principal)
         matched = []
         for rule in self._candidates(principal, tool, registered, project_id):
             conditions = (
+                (rule.principal_attributes, principal_attrs),
                 (rule.resource_attributes, registered.attributes),
                 (rule.argument_equals, arguments or {}),
             )
@@ -530,6 +582,59 @@ class ConfiguredPolicy(Policy):
                 for expected, actual in conditions
                 for key, value in expected.items()
             ):
+                if rule.condition:
+                    engine_id = rule.condition_engine or self._config.rule_engine
+                    roles = sorted(self._roles_for(principal, registered.project_id))
+                    now = float(self._clock())
+                    dt = datetime.fromtimestamp(now, tz=timezone.utc)
+                    environment = dict(self._config.environment_attributes)
+                    environment.update(
+                        {
+                            "tenant_id": self._config.tenant_id,
+                            "timestamp": now,
+                            "hour_utc": dt.hour,
+                            "weekday_utc": dt.weekday(),
+                        }
+                    )
+                    ctx = RuleEvaluationContext(
+                        principal={
+                            "tenant_id": principal.tenant_id,
+                            "subject_id": principal.subject_id,
+                            "kind": self._workloads[principal.workload_id].kind,
+                            "workload_id": principal.workload_id,
+                            "agent_id": principal.agent_id,
+                            "project_ids": list(principal.project_ids),
+                            "roles": roles,
+                            "groups": sorted(
+                                g.id for g in self._config.groups if principal.subject_id in g.members
+                            ),
+                            "attributes": principal_attrs,
+                        },
+                        action=tool,
+                        resource={
+                            "id": registered.id,
+                            "type": registered.type,
+                            "project_id": registered.project_id,
+                            "attributes": dict(registered.attributes),
+                        },
+                        arguments=dict(arguments or {}),
+                        units=units,
+                        capabilities=tuple(sorted(capabilities)),
+                        project_id=project_id,
+                        environment=environment,
+                    )
+                    try:
+                        passed = self._rule_engines.evaluate(
+                            engine_id,
+                            rule.id,
+                            rule.condition,
+                            ctx,
+                            policy_text=self._config.rule_policies.get(rule.id),
+                        )
+                    except SecurityError as exc:
+                        return denied(exc.code, [rule])
+                    if not passed:
+                        continue
                 matched.append(rule)
         if any(r.effect == "deny" for r in matched):
             return denied("EXPLICIT_DENY", matched)

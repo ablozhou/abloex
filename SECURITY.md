@@ -1,6 +1,6 @@
 # Security policy
 
-[English](SECURITY.md) | [Simplified Chinese](SECURITY_cn.md)
+[English](SECURITY.md) | [Simplified Chinese](SECURITY_CN.md)
 
 AbloEx in its current repository implementation is a reference architecture. No independent security certification or long-term support commitment is claimed.
 

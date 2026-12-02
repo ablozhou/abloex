@@ -22,6 +22,9 @@ otel = ["opentelemetry-sdk>=1.39,<2", "opentelemetry-exporter-otlp-proto-http>=1
 identity = ["PyJWT[crypto]>=2.10,<3"]
 postgres = ["psycopg[binary]>=3.2,<4"]
 adk = ["google-adk>=1.14,<3"]
+cel = ["cel-python>=0.1.5,<1"]
+cedar = ["cedarpy>=0.1,<1"]
+rego = ["regorus>=0.2,<1"]
 
 [project.scripts]
 abloex = "abloex.cli:main"

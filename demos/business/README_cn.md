@@ -1,6 +1,6 @@
 # 电商售后退款：多 Agent 安全框架演示
 
-[English](README.md) | [简体中文](README_cn.md) · [全部示例](../README_cn.md) · [配置文件](../../config/enterprise.toml)
+[English](README.md) | [简体中文](README_CN.md) · [全部示例](../README_CN.md) · [配置文件](../../config/enterprise.toml)
 
 本示例回答一个业务问题：**客服让多个 Agent 协作处理退款时，如何确保“只能处理指定订单、不能自行扩大金额、必须由合格的人审批、重试不会重复退款”？**
 
@@ -191,7 +191,7 @@ explain 应返回 REQUIRE_APPROVAL 和 refund-reviewers；它是离线策略预�
 | business 不带 --config | 最小 Python Policy/Rule SDK 链路 | 不演示完整目录、Carol 或跨域角色；每次创建新项目 |
 | http_gateway + http_client | 跨 HTTP 边界认证、审批和幂等 | Owner 直接读取，只有 Executor 被委托；退款 100，根预算 2 次/100；客户端持有三组凭据模拟审批，不是完整双 Agent 主线 |
 
-HTTP 部署步骤见 [HTTP 安全网关说明](../http_gateway/README_cn.md)。示例网关只注册 executor 为委托目标，未暴露 Carol 或 Reader 的 token。验证它们的权限使用 SDK/配置测试。
+HTTP 部署步骤见 [HTTP 安全网关说明](../http_gateway/README_CN.md)。示例网关只注册 executor 为委托目标，未暴露 Carol 或 Reader 的 token。验证它们的权限使用 SDK/配置测试。
 
 ## 9. 接入真实业务时需要替换什么
 

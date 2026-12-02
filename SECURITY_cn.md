@@ -1,6 +1,6 @@
 # 安全问题报告
 
-[English](SECURITY.md) | [简体中文](SECURITY_cn.md)
+[English](SECURITY.md) | [简体中文](SECURITY_CN.md)
 
 AbloEx 当前仓库实现为参考架构，不声明独立安全认证或长期支持承诺。
 

@@ -1,6 +1,6 @@
 # HTTP 网关与客户端
 
-[English](README.md) | [简体中文](README_cn.md) · [全部示例](../README_cn.md)
+[English](README.md) | [简体中文](README_CN.md) · [全部示例](../README_CN.md)
 
 本地 FastAPI 示例提供模拟订单/退款服务。静态 bearer token 选择可信宿主身份，不是 OIDC 凭据。客户端持有三种身份以模拟独立用户；不要把三个凭据全部交给 Agent。
 

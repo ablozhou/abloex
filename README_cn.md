@@ -1,12 +1,22 @@
 <p align="center">
-  <img src="docs/imgs/abloex-text.png" alt="AbloEx" width="220">
+  <img src="docs/imgs/abloex-text.png" alt="AbloEx" width="240">
 </p>
 
-# AbloEx
+<p align="center">
+  <strong>Abloex 分布式多智能体零信任安全框架</strong><br>
+  <em>Distributed Multi-Agent Zero-Trust Security Framework</em>
+</p>
 
-[English](README.md) | [简体中文](README_cn.md) · [核心白皮书](docs/whitepaper_cn.md) · [用户指南](docs/user_guide_cn.md) · [技术架构](docs/technical_architecture_cn.md) · [配置手册](docs/configuration_cn.md)
+<p align="center">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache_2.0-blue.svg" alt="License"></a>
+  <a href="README.md"><img src="https://img.shields.io/badge/Language-English-blue.svg" alt="English Readme"></a>
+  <a href="docs/whitepaper_cn.md"><img src="https://img.shields.io/badge/安全白皮书-中文版-brightgreen.svg" alt="Whitepaper CN"></a>
+  <a href="docs/technical_architecture_cn.md"><img src="https://img.shields.io/badge/技术架构-中文版-orange.svg" alt="Architecture CN"></a>
+  <a href="docs/user_guide_cn.md"><img src="https://img.shields.io/badge/用户指南-中文版-purple.svg" alt="User Guide CN"></a>
+  <a href="docs/configuration_cn.md"><img src="https://img.shields.io/badge/策略配置-中文版-teal.svg" alt="Configuration CN"></a>
+</p>
 
-**面向自主多 Agent 系统的权威零信任授权、委托衰减、人机审批与受控执行内核。**
+---
 
 AbloEx 专注于解决多 Agent 应用在进入企业生产环境与高危业务场景（如自动化财务出金、核心基础设施运维、私有数据访问）时的核心安全难题。它将大语言模型（LLM）的“规划思考”与底层的“安全授权”实施物理剥离，确保 Agent 的任何工具调用均受控于数学上可证明的权限边界、不可逾越的预算限额、无法伪造的人工审批以及单次消费的加密凭证。
 
@@ -50,6 +60,7 @@ AbloEx 专注于解决多 Agent 应用在进入企业生产环境与高危业务
 | :--- | :--- | :--- |
 | **规划与授权物理分离** | 模型只负责提议 ActionSpec 业务参数；内核裁决权限、预算与审批 | 彻底根除因大模型幻觉或提示词注入造成的越权灾难 |
 | **单调权限衰减契约** | $\text{Perm}(Child) \subseteq \text{Perm}(Parent)$，数学上只缩不扩 | 无论 Agent 分叉派生多少层子任务，子级绝对无法超越父级权限 |
+| **RBAC + 全四元组 ABAC** | 兼容作用域角色绑定与主体/资源/参数/环境属性；可插拔 **Google CEL / AWS Cedar / Microsoft Regorus (OPA)** | 零学习迁移成本对接三大云开源规则语言，实现细粒度上下文动态准入 |
 | **全祖先累计预算锁** | 任务树共享 `max_units` 与 `max_calls`，事务内原子排他扣减 | 彻底封杀小额高频蚂蚁搬家攻击与并发竞争穿透漏洞 |
 | **内核级反自我审批** | 硬编码阻断任何非人类 Agent 调用审批；强制要求独立审批组 | 杜绝智能体自导自演，建立真正可信的人机协同安全闭环 |
 | **单次消费短效许可** | 基于 Ed25519 签名的秒级 Permit，绑定状态机不可逆跃迁 | 彻底杜绝重放攻击与下游网络重试导致的手续费/资金双花 |
@@ -96,106 +107,52 @@ flowchart TD
 
 ---
 
-### 2. AbloEx 赋能后的企业级架构：三大体系与各环节切面干涉图
+### 2. AbloEx 赋能后的企业级架构：Agent 系统与监管系统分层隔离
 
-引入 AbloEx 后，系统形成三个清晰的边界：**企业现有的多 Agent 业务体系**、**新部署的 AbloEx 零信任控制面**，以及包含**受控连接器与执行沙盒（MicroVM / Docker 硬件隔离）的受控执行面**。通过不同框形（圆角框代表 Agent、矩形框代表安全模块、双边框代表连接器与执行沙盒、圆柱形代表生产系统）与不同箭头样式，直观呈现 AbloEx 在各环节的切面干涉：
+引入 AbloEx 后，架构在物理上严格划分为上下三层，**企业 Agent 业务系统**与**独立安全监管系统**彻底分离：
 
 ```mermaid
-flowchart TD
-    %% 外部参与者与基础设施
-    User(["业务用户 / 外部系统"])
-    LLM{{"底层大语言模型 LLM<br/>Claude / GPT / Gemini"}}
-    HumanReviewer(["独立人类合规审批员<br/>认证合规控制台"])
-    ProdDB[("企业核心生产系统<br/>银行出金 / 核心库 / 云设施")]
-
-    %% 1. 大虚框 1：企业现有多 Agent 业务体系
-    subgraph BizPlane["【企业已有 Agent 业务体系】(零业务代码改造)"]
-        direction TB
-        LeadAgent("主管规划 Agent (Supervisor / Planner)")
-        SubAgent1("只读分析 Agent 1 (Reader / Analyst)")
-        SubAgent2("执行操作 Agent 2 (Executor / Operator)")
-        MCP(["MCP 工具协议层 (Model Context Protocol)"])
-
-        LeadAgent -->|"分解派发任务"| SubAgent1
-        LeadAgent -->|"分解派发任务"| SubAgent2
-        SubAgent2 -->|"提出工具调用意图"| MCP
+flowchart TB
+    %% 第一层：企业 Agent 业务系统
+    subgraph Layer1["第 1 层：企业已有 Agent 业务系统 (仅负责规划推理 · 零生产凭据)"]
+        direction LR
+        User(["业务用户"]) -->|"发起请求"| Agent("多 Agent 编排与 LLM 规划<br/>(LangGraph / ADK / MCP / 自研)")
+        Agent -->|"交付响应"| User
     end
 
-    %% 2. 大虚框 2：新部署的 AbloEx 零信任控制面
-    subgraph AbloExPlane["【新部署 AbloEx 零信任控制面】(权威安全裁决)"]
-        direction TB
-        G1["1. 身份与项目作用域准入 (Principal)"]
-        G2["2. 委托单调权限衰减 (Grant)"]
-        G3["3. 全祖先累计配额行级锁 (Anti-Smurfing)"]
-        G4{"4. 策略判定：是否触发高危审批?"}
-        G5["5. 单次消费 Ed25519 许可签发"]
-        ExecRoute{"调用分发路由"}
-        AuditEngine["7. 事务内哈希链审计与日志引擎 (Audit and Security Logger)"]
+    %% 第二层：AbloEx 零信任监管与控制面
+    subgraph Layer2["第 2 层：AbloEx 零信任监管与控制面 (独立安全裁决 · 不可旁路)"]
+        direction LR
+        Auth["1. 身份与作用域准入<br/>RBAC + ABAC (CEL/Cedar/Rego)<br/>单调衰减 · 全祖先配额锁"]
+        Human(["2. 独立人类合规审批<br/>(反自我审批 HITL)"])
+        Permit["3. 单次 Ed25519 许可签发<br/>& 事务内 Merkle 审计引擎"]
 
-        G1 ==> G2 ==> G3 ==> G4
-        G4 ==>|"常规动作放行"| G5
-        G5 ==> ExecRoute
+        Auth ==>|"高危挂起推审"| Human
+        Human ==>|"核准签署"| Permit
+        Auth ==>|"常规放行"| Permit
     end
 
-    %% 3. 大虚框 3：受控执行与隔离沙盒面
-    subgraph DataPlane["【受控执行与隔离沙盒面】(凭据受控 & 物理沙盒隔离)"]
-        direction TB
-        Connector[["受控业务连接器 (驻留真实生产 API Key/私钥)"]]
-        Sandbox[["受控隔离沙盒 (MicroVM / Docker 硬件级强隔离)"]]
-        Redactor["敏感数据递归脱敏引擎 (Recursive Redaction)"]
-        AuditDB[("不可篡改审计链存证 (SHA-256 Merkle / WORM)")]
-        SIEM(["企业 SIEM / OpenTelemetry / SOC"])
+    %% 第三层：受控执行、隔离沙盒与基础设施层
+    subgraph Layer3["第 3 层：受控执行沙盒与基础设施底座 (凭据物理隔离 · 审计存证)"]
+        direction LR
+        Conn[["受控连接器<br/>(注入私钥调生产 API)"]] -->|"受控调用"| Prod[("企业核心生产系统")]
+        Sbox[["隔离执行沙盒<br/>(Docker / MicroVM)"]]
+        SIEM(["SIEM 日志 &<br/>WORM 不可篡改存证"])
     end
 
-    %% 原生业务数据流 (细实线)
-    User -->|"发起业务请求"| LeadAgent
-    LeadAgent <-->|"推理思考"| LLM
-    SubAgent1 <-->|"数据分析"| LLM
-    SubAgent2 <-->|"动作推演"| LLM
-    MCP -->|"回填安全结果"| SubAgent2
-    SubAgent2 -->|"汇报执行结果"| LeadAgent
-    SubAgent1 -->|"汇报分析结论"| LeadAgent
-    LeadAgent -->|"交付企业响应"| User
+    %% 跨层清晰流向
+    Agent -.->|"1. 拦截动作意图 (ActionSpec)"| Auth
+    Permit ==>|"2a. 业务 API 调用"| Conn
+    Permit ==>|"2b. 脚本 / 代码执行"| Sbox
+    Permit -.->|"3. 结构化日志 & 哈希链"| SIEM
+    Layer3 -.->|"4. 递归脱敏安全结果 (Safe Result)"| Agent
 
-    %% AbloEx 各环节非侵入干涉与切面拦截 (虚线)
-    LeadAgent -.->|"干涉 1: 注册 Principal 与根任务"| G1
-    SubAgent2 -.->|"干涉 2: 校验委托票据真子集"| G2
-    MCP -.->|"干涉 3: 协议层透明重定向拦截 ActionSpec"| G3
-    Redactor -.->|"干涉 6: 敏感数据递归脱敏 (Safe Result)"| MCP
-
-    %% 控制面强约束流与生产/沙箱执行 (粗实线)
-    G4 ==>|"干涉 4: 高危挂起推审"| HumanReviewer
-    HumanReviewer ==>|"独立控制台核准签署"| G5
-    ExecRoute ==>|"业务 API / 支付调用"| Connector
-    ExecRoute ==>|"代码 / 脚本执行 (sandbox.exec)"| Sandbox
-    Connector ==>|"干涉 5: 携带单次许可注入私钥执行"| ProdDB
-    ProdDB ==>|"返回生产数据"| Redactor
-    Sandbox ==>|"受限物理断网计算 (防逃逸/无宿主挂载)"| Redactor
-
-    %% 审计与安全日志链路 (粗双实线与虚线)
-    Redactor ==>|"执行摘要与审计事件"| AuditEngine
-    AuditEngine ==>|"干涉 7: 事务内原子记录"| AuditDB
-    AuditEngine -.->|"SIEM 结构化日志上报"| SIEM
-
-    %% 区域边界样式
-    style BizPlane fill:none,stroke:#2563eb,stroke-width:2px,stroke-dasharray: 5 5;
-    style AbloExPlane fill:none,stroke:#16a34a,stroke-width:2px,stroke-dasharray: 5 5;
-    style DataPlane fill:none,stroke:#ea580c,stroke-width:2px,stroke-dasharray: 5 5;
+    style Layer1 fill:none,stroke:#2563eb,stroke-width:2px,stroke-dasharray: 5 5;
+    style Layer2 fill:none,stroke:#16a34a,stroke-width:2px;
+    style Layer3 fill:none,stroke:#ea580c,stroke-width:2px,stroke-dasharray: 5 5;
 ```
 
-> **图框样式与箭头语义说明**：
-> - **框体形状区分**：
->   - **三大虚框**：蓝色大虚线框为企业已有业务体系，绿色大虚线框为新部署的 AbloEx 零信任控制面，橙色大虚线框为受控执行与隔离沙盒面。
->   - **倒角圆角框 `( ... )`**：业务 Agent 智能体（仅负责思考推理，零生产凭据）。
->   - **直角矩形框 `[ ... ]`**：AbloEx 内核确定性治理模块与审计引擎。
->   - **双边框 `[[ ... ]]`**：受控业务连接器（真实私钥受控驻留点）与**受控隔离沙盒（MicroVM / Docker 硬件级物理隔离环境）**。
->   - **菱形框 `{ ... }`**：策略规则判定点（免审放行 vs 人机审批）与调用类型路由。
->   - **圆柱形 `[( ... )]`**：企业核心底层生产数据库，以及**不可篡改审计链存证库（SHA-256 Merkle / WORM 存储）**。
->   - **药丸框 `([ ... ])`**：外部系统与参与者（业务用户、人类合规主管、MCP 协议网关、企业外部 SIEM / SOC 监控平台）。
-> - **箭头样式区分**：
->   - **细实线 (`──>`)**：业务面原生数据流（User、LLM 与各类 Agent 之间的推理派发与响应交付）。
->   - **虚线 (`┈┈>`)**：AbloEx 非侵入切面代理（MCP 拦截提议、注册 Principal、回填脱敏安全结果，以及 SIEM 异步日志流）。
->   - **粗实线 (`══>`)**：控制面强约束与生产/沙盒执行（状态机跃迁、人类审批签名、携带单次许可调用生产系统、在沙箱内隔离运行，以及事务内写入不可篡改审计链）。
+> 完整的实体级交互关系与全链路微观拦截架构图，详见 [技术架构与安全规范](docs/technical_architecture_cn.md#11-多-agent-业务生命周期与三面物理隔离架构)。
 
 1. **Anthropic MCP 协议级透明接入**：直接作为标准的 Model Context Protocol (MCP) Server 挂载，Agent 框架视其为普通工具源，底层自动完成凭据物理隔离与权限准入。
 2. **HTTP REST 边界网关**：为非 Python 语言 Agent 提供基于 Bearer Token 的治理端点，Agent 运行环境**不注入任何生产私钥或 API Key**。

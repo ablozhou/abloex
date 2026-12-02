@@ -1,12 +1,21 @@
 <p align="center">
-  <img src="docs/imgs/abloex-text.png" alt="AbloEx" width="220">
+  <img src="docs/imgs/abloex-text.png" alt="AbloEx" width="240">
 </p>
 
-# AbloEx
+<p align="center">
+  <strong>AbloEx: Distributed Multi-Agent Zero-Trust Security Framework</strong>
+</p>
 
-[English](README.md) | [Simplified Chinese](README_cn.md) · [Whitepaper](docs/whitepaper.md) · [User Guide](docs/user_guide.md) · [Architecture](docs/technical_architecture.md) · [Configuration](docs/configuration.md)
+<p align="center">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache_2.0-blue.svg" alt="License"></a>
+  <a href="README_CN.md"><img src="https://img.shields.io/badge/Language-Simplified%20Chinese-blue.svg" alt="Simplified Chinese Readme"></a>
+  <a href="docs/whitepaper.md"><img src="https://img.shields.io/badge/Whitepaper-Security%20Value-brightgreen.svg" alt="Whitepaper"></a>
+  <a href="docs/technical_architecture.md"><img src="https://img.shields.io/badge/Architecture-Specification-orange.svg" alt="Architecture"></a>
+  <a href="docs/user_guide.md"><img src="https://img.shields.io/badge/User%20Guide-Quickstart-purple.svg" alt="User Guide"></a>
+  <a href="docs/configuration.md"><img src="https://img.shields.io/badge/Config-TOML%20Policy-teal.svg" alt="Configuration"></a>
+</p>
 
-**Authoritative Zero-Trust Authorization, Delegation Attenuation, Human Approval, and Controlled Execution Kernel for Autonomous Multi-Agent Systems.**
+---
 
 AbloEx solves the fundamental security, delegation, and governance bottlenecks when multi-agent applications operate in enterprise production environments and mission-critical workflows (such as automated treasury disbursements, infrastructure management, and governed data pipelines). It physically decouples large language model (LLM) task planning from deterministic security authorization, ensuring that every tool invocation is bounded by mathematically proven permissions, unbypassable budget ceilings, spoof-proof human-in-the-loop approvals, and single-use cryptographic permits.
 
@@ -50,6 +59,7 @@ Mainstream multi-agent frameworks (such as LangGraph, AutoGen, and CrewAI) excel
 | :--- | :--- | :--- |
 | **Physical Planning/Auth Decoupling** | Models propose action arguments; the kernel deterministically validates policy, budgets, and approval | Eliminates unauthorized tool execution caused by model hallucinations or prompt injection |
 | **Monotonic Delegation Attenuation** | $\text{Perm}(Child) \subseteq \text{Perm}(Parent)$; permissions and budgets can only shrink | Guarantees that sub-agents can never expand privileges beyond their parent sponsor |
+| **RBAC + Full 4-Tuple ABAC** | Combines scoped role bindings with subject/resource/arg/environment attributes; pluggable **Google CEL, AWS Cedar, and Microsoft Regorus (OPA)** | Enables fine-grained, context-aware policy decisions using any of the three major cloud rule languages |
 | **Ancestral Cumulative Budget Locks** | Shared lifecycle quotas (`max_units` and `max_calls`) atomically charged across all ancestors | Eliminates micro-transaction Smurfing/Salami-slicing attacks and concurrency race conditions |
 | **Kernel-Level Anti-Self-Approval** | Hardcoded kernel refusal of agent principals calling review endpoints; mandates separate approval groups | Enforces true human-in-the-loop separation of duties; prevents agents from self-authorizing |
 | **Single-Use Cryptographic Permits** | Ed25519-signed short-lived permits bound to irreversible state machine transitions | Prevents replay attacks, credential theft reuse, and double-spending on downstream APIs |
@@ -96,106 +106,52 @@ flowchart TD
 
 ---
 
-### 2. AbloEx Governed Architecture: Three Planes and Lifecycle Interception Flow
+### 2. AbloEx Governed Architecture: Layered Separation of Agents and Governance
 
-With AbloEx, organizations enforce three clear operational boundaries: the **Enterprise Multi-Agent System**, the **Newly Deployed AbloEx Control Plane**, and the **Governed Execution & Isolation Sandbox Plane (MicroVM / Docker Hardware Isolation)**. Through distinct node geometries (rounded rectangles for agents, standard rectangles for kernel modules, double borders for connectors and sandboxes, and cylinders for databases) and styled arrows, the diagram concisely depicts how AbloEx intervenes across every critical step:
+With AbloEx, the architecture is strictly separated into three vertical tiers, physically decoupling the **Enterprise Agent System** from the **Independent Governance & Control System**:
 
 ```mermaid
-flowchart TD
-    %% External Actors and Infrastructure
-    User(["Business User / External Request"])
-    LLM{{"Foundation LLM<br/>Claude / GPT / Gemini"}}
-    HumanReviewer(["Independent Human Reviewer<br/>Compliance Console"])
-    ProdDB[("Production Enterprise Systems<br/>Core DB / Banking / Cloud APIs")]
-
-    %% Big Box 1: Enterprise Multi-Agent System
-    subgraph BizPlane["[Enterprise Multi-Agent System] (Zero Code Modification)"]
-        direction TB
-        LeadAgent("Lead Planning Agent (Supervisor / Planner)")
-        SubAgent1("Sub-Agent 1: Analyst (Reader / Investigator)")
-        SubAgent2("Sub-Agent 2: Executor (Operator / Dispatcher)")
-        MCP(["MCP Protocol Layer (Model Context Protocol)"])
-
-        LeadAgent -->|"Decompose tasks"| SubAgent1
-        LeadAgent -->|"Decompose tasks"| SubAgent2
-        SubAgent2 -->|"Propose tool action"| MCP
+flowchart TB
+    %% Layer 1: Enterprise Agent Business System
+    subgraph Layer1["Layer 1: Enterprise Agent Business System (Planning Only · Zero Production Secrets)"]
+        direction LR
+        User(["Business User"]) -->|"Request"| Agent("Multi-Agent Orchestration & LLM Planning<br/>(LangGraph / ADK / MCP / Custom)")
+        Agent -->|"Response"| User
     end
 
-    %% Big Box 2: Newly Deployed AbloEx Control Plane
-    subgraph AbloExPlane["[Newly Deployed AbloEx Control Plane] (Authoritative Security Kernel)"]
-        direction TB
-        G1["1. Principal Identity & Scope Admission"]
-        G2["2. Monotonic Attenuation (Grant)"]
-        G3["3. Ancestral Quota Lock (Anti-Smurfing)"]
-        G4{"4. Policy Evaluation: HITL Triggered?"}
-        G5["5. Single-Use Ed25519 Permit Issuer"]
-        ExecRoute{"Dispatch Routing"}
-        AuditEngine["7. In-Transaction Hash Chain Audit and Log Engine"]
+    %% Layer 2: AbloEx Zero-Trust Governance & Control Plane
+    subgraph Layer2["Layer 2: AbloEx Zero-Trust Governance & Control Plane (Authoritative & Unbypassable)"]
+        direction LR
+        Auth["1. Identity & Scope Admission<br/>RBAC + ABAC (CEL/Cedar/Rego)<br/>Monotonic Grant · Ancestral Budget Lock"]
+        Human(["2. Independent Human Review<br/>(Anti-Self-Approval HITL)"])
+        Permit["3. Single-Use Ed25519 Permit<br/>& In-Transaction Merkle Audit"]
 
-        G1 ==> G2 ==> G3 ==> G4
-        G4 ==>|"Standard action"| G5
-        G5 ==> ExecRoute
+        Auth ==>|"High-risk suspension"| Human
+        Human ==>|"Sign-off"| Permit
+        Auth ==>|"Standard allow"| Permit
     end
 
-    %% Big Box 3: Governed Execution & Isolation Sandbox Plane
-    subgraph DataPlane["[Governed Execution & Isolation Sandbox Plane] (Key Vault & Physical Isolation)"]
-        direction TB
-        Connector[["Governed Connector (Sole Holder of Production Secrets)"]]
-        Sandbox[["Execution Sandbox (MicroVM / Docker Hardware Isolation)"]]
-        Redactor["Sensitive Data Redaction Engine (Recursive Redaction)"]
-        AuditDB[("Tamper-Proof Audit Store (SHA-256 Merkle / WORM)")]
-        SIEM(["Enterprise SIEM / OpenTelemetry / SOC"])
+    %% Layer 3: Governed Execution Sandboxes & Production Infrastructure
+    subgraph Layer3["Layer 3: Governed Execution Sandboxes & Infrastructure (Isolated Secrets & Audit Store)"]
+        direction LR
+        Conn[["Governed Connector<br/>(Secret-Injected APIs)"]] -->|"Controlled call"| Prod[("Enterprise Production Systems")]
+        Sbox[["Isolation Sandbox<br/>(Docker / MicroVM)"]]
+        SIEM(["SIEM Logs &<br/>WORM Audit Store"])
     end
 
-    %% Native Business Dataflow (Thin Solid Arrows)
-    User -->|"Submit request"| LeadAgent
-    LeadAgent <-->|"Planning & reasoning"| LLM
-    SubAgent1 <-->|"Data analysis"| LLM
-    SubAgent2 <-->|"Parameter deduction"| LLM
-    MCP -->|"Return safe result"| SubAgent2
-    SubAgent2 -->|"Report progress"| LeadAgent
-    SubAgent1 -->|"Report analytics"| LeadAgent
-    LeadAgent -->|"Deliver response"| User
+    %% Cross-Layer Dataflow
+    Agent -.->|"1. Intercept ActionSpec"| Auth
+    Permit ==>|"2a. API / DB calls"| Conn
+    Permit ==>|"2b. Code / scripts"| Sbox
+    Permit -.->|"3. Structured logs & hash chain"| SIEM
+    Layer3 -.->|"4. Recursively Redacted Safe Result"| Agent
 
-    %% AbloEx Non-Invasive Interventions (Dashed Arrows)
-    LeadAgent -.->|"Intervention 1: Register Principal"| G1
-    SubAgent2 -.->|"Intervention 2: Verify monotonic Grant"| G2
-    MCP -.->|"Intervention 3: Transparent ActionSpec redirect"| G3
-    Redactor -.->|"Intervention 6: Recursive redaction (Safe Result)"| MCP
-
-    %% Authoritative Control & Production/Sandbox Dispatch (Thick Arrows)
-    G4 ==>|"Intervention 4: High-risk suspension"| HumanReviewer
-    HumanReviewer ==>|"Independent review sign-off"| G5
-    ExecRoute ==>|"Business API / Payment calls"| Connector
-    ExecRoute ==>|"Code / Script execution (sandbox.exec)"| Sandbox
-    Connector ==>|"Intervention 5: Execute with production secrets"| ProdDB
-    ProdDB ==>|"Return raw data"| Redactor
-    Sandbox ==>|"Networkless execution (No host mounts / Anti-escape)"| Redactor
-
-    %% Audit & Security Logging Lineage (Thick Double & Dashed Arrows)
-    Redactor ==>|"Execution summary and event stream"| AuditEngine
-    AuditEngine ==>|"Intervention 7: In-transaction atomic append"| AuditDB
-    AuditEngine -.->|"SIEM structured JSON log stream"| SIEM
-
-    %% Boundary styles
-    style BizPlane fill:none,stroke:#2563eb,stroke-width:2px,stroke-dasharray: 5 5;
-    style AbloExPlane fill:none,stroke:#16a34a,stroke-width:2px,stroke-dasharray: 5 5;
-    style DataPlane fill:none,stroke:#ea580c,stroke-width:2px,stroke-dasharray: 5 5;
+    style Layer1 fill:none,stroke:#2563eb,stroke-width:2px,stroke-dasharray: 5 5;
+    style Layer2 fill:none,stroke:#16a34a,stroke-width:2px;
+    style Layer3 fill:none,stroke:#ea580c,stroke-width:2px,stroke-dasharray: 5 5;
 ```
 
-> **Node Geometry & Arrow Semantics**:
-> - **Node Shape Distinction**:
->   - **Three Large Dashed Boxes**: Blue dashed boundary enclosing enterprise multi-agent workflows; Green dashed boundary enclosing the AbloEx zero-trust control plane; Orange dashed boundary enclosing governed connectors and isolation sandboxes.
->   - **Rounded Rectangles `( ... )`**: Cognitive agents (reasoning only; zero production credentials).
->   - **Standard Rectangles `[ ... ]`**: Authoritative AbloEx kernel governance checkpoints and audit engines.
->   - **Double-Bordered Boxes `[[ ... ]]`**: Governed business connector (isolated key vault) and **Execution Sandbox (MicroVM / Docker hardware isolation environment)**.
->   - **Diamonds `{ ... }`**: Policy rule decision gates (direct dispatch vs human review) and invocation routing.
->   - **Cylinders `[( ... )]`**: Enterprise core databases and banking/cloud backends, as well as the **tamper-proof audit store (SHA-256 Merkle / WORM storage)**.
->   - **Pill Shapes `([ ... ])`**: External systems and human actors (enterprise users, human compliance reviewers, MCP tool protocol layers, and external enterprise SIEM / SOC platforms).
-> - **Arrow Style Distinction**:
->   - **Thin Solid Arrows (`──>`)**: Native business dataflow (natural language reasoning, sub-agent decomposition, and final response delivery).
->   - **Dashed Arrows (`┈┈>`)**: AbloEx non-invasive interception layer (transparent MCP redirection, Principal registration, safe result delivery, and asynchronous SIEM log streaming).
->   - **Thick Double Arrows (`══>`)**: Authoritative control plane enforcement, production/sandbox execution, and atomic in-transaction audit chaining (state machine transitions, human compliance sign-off, and permit-authorized execution).
+> For the detailed entity-level interaction diagram and seven-stage lifecycle interception flow, see [Technical Architecture & Security Specification](docs/technical_architecture.md#11-multi-agent-lifecycle--physical-three-plane-separation-architecture).
 
 1. **Anthropic MCP Transparent Provider**: Runs as a standard Model Context Protocol (MCP) tool server. Agents discover tools natively while calls are redirected through kernel access controls with zero application rewrites.
 2. **HTTP REST Boundary Gateway**: Exposes Bearer-authenticated endpoints for non-Python agents. Agent environments retain **zero production API keys, connection strings, or signing secrets**.

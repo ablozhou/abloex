@@ -1,6 +1,6 @@
 # Fictional wallet security demo
 
-[English](README.md) | [Simplified Chinese](README_cn.md) · [All demos](../README.md)
+[English](README.md) | [Simplified Chinese](README_CN.md) · [All demos](../README.md)
 
 Compare unrestricted mock tool calls with scoped grants, human approval and single-use execution permits. All funds and key files are fictional. This is not a verified incident reconstruction or a sandbox qualification.
 

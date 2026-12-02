@@ -49,12 +49,16 @@ class RepositoryTests(unittest.TestCase):
 
     def test_default_english_documents_have_chinese_pairs(self):
         for source in public_documents():
-            if source.stem.endswith("_cn"):
-                self.assertTrue(
-                    source.with_name(source.name.replace("_cn.md", ".md")).exists(), source
-                )
+            if source.stem.endswith(("_cn", "_CN")):
+                base = source.stem[:-3]
+                expected_suffix = "_CN" if base.isupper() else "_cn"
+                self.assertEqual(source.stem[-3:], expected_suffix, source)
+                self.assertTrue(source.with_name(base + ".md").exists(), source)
             else:
-                self.assertTrue(source.with_name(source.stem + "_cn.md").exists(), source)
+                expected_suffix = "_CN" if source.stem.isupper() else "_cn"
+                pair = source.with_name(source.stem + expected_suffix + ".md")
+                self.assertTrue(pair.exists(), source)
+                self.assertIn(pair.name, [p.name for p in source.parent.iterdir()], source)
 
     def test_distribution_version_license_and_package_scope(self):
         import abloex

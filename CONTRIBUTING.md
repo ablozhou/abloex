@@ -1,6 +1,6 @@
 # Contributing and verification
 
-[English](CONTRIBUTING.md) | [简体中文](CONTRIBUTING_cn.md)
+[English](CONTRIBUTING.md) | [简体中文](CONTRIBUTING_CN.md)
 
 Use Python 3.11+ and a virtual environment. Run from the repository root. In commands below, replace `python` with `.\.venv\Scripts\python.exe` on Windows or `./.venv/bin/python` on Linux/macOS unless the environment is activated.
 

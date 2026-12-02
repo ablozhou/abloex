@@ -39,7 +39,7 @@ local_guard = GuardPipeline([LocalRuleGuard()])
 
 `ModelGateway` 是 model.generate 连接器，绑定宿主模型函数、目的地、分类和输入/输出 guard，像普通工具一样注册权限。函数负责凭据、超时和下游幂等；分类必须匹配可信资源分类。目前预算统计调用次数/连接器单位，不是实际模型 token。
 
-`LocalRuleGuard` 只是少量中英文确定性规则和模式脱敏，不是完整 DLP 或语义注入检测器，不覆盖任意文档、图像和编码攻击。[离线流水线](../demos/security_pipeline/README_cn.md) 展示实际行为，不调用真实模型。
+`LocalRuleGuard` 只是少量中英文确定性规则和模式脱敏，不是完整 DLP 或语义注入检测器，不覆盖任意文档、图像和编码攻击。[离线流水线](../demos/security_pipeline/README_CN.md) 展示实际行为，不调用真实模型。
 
 ### 可选 Model Armor 文本适配器
 

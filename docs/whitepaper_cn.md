@@ -4,7 +4,7 @@
 
 # AbloEx 核心安全价值与多 Agent 框架治理白皮书
 
-[English](whitepaper.md) | [简体中文](whitepaper_cn.md) · [首页](../README_cn.md) · [技术架构](technical_architecture_cn.md) · [用户指南](user_guide_cn.md)
+[English](whitepaper.md) | [简体中文](whitepaper_cn.md) · [首页](../README_CN.md) · [技术架构](technical_architecture_cn.md) · [用户指南](user_guide_cn.md)
 
 本文档深入阐述 AbloEx 的架构哲学、多 Agent 框架兼容性、非侵入性接入方案、7 阶段全生命周期介入机制，以及相较于业界已有安全方案（Guardrails、API 网关、框架内置 HITL、沙箱）的深度对比。
 

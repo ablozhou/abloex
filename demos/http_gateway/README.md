@@ -1,6 +1,6 @@
 # HTTP gateway and client
 
-[English](README.md) | [Simplified Chinese](README_cn.md) · [All demos](../README.md)
+[English](README.md) | [Simplified Chinese](README_CN.md) · [All demos](../README.md)
 
 This local FastAPI demo exposes the simulated order/refund service. Static bearer tokens select trusted host identities; they are not OIDC credentials. The client deliberately uses all three roles to simulate independent users. Do not give all three credentials to an agent.
 

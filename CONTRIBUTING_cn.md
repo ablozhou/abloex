@@ -1,6 +1,6 @@
 # 贡献与验证
 
-[English](CONTRIBUTING.md) | [简体中文](CONTRIBUTING_cn.md)
+[English](CONTRIBUTING.md) | [简体中文](CONTRIBUTING_CN.md)
 
 使用 Python 3.11+ 和虚拟环境，在仓库根目录执行。未激活环境时，下方 python 在 Windows 替换为 `.\.venv\Scripts\python.exe`，Linux/macOS 替换为 `./.venv/bin/python`。
 

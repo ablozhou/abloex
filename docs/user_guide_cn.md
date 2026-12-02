@@ -4,7 +4,7 @@
 
 # AbloEx 用户指南
 
-[English](user_guide.md) | [简体中文](user_guide_cn.md) · [首页](../README_cn.md) · [配置参考](configuration_cn.md)
+[English](user_guide.md) | [简体中文](user_guide_cn.md) · [首页](../README_CN.md) · [配置参考](configuration_cn.md)
 
 适用于当前仓库实现。本指南面向企业多 Agent 应用开发者与平台安全团队，深入介绍如何使用 AbloEx 解决自主 Agent 生产落地中的核心安全痛点：谁能执行、影响何种资源、能否向下委托、何时强制人类审批、累计预算如何原子锁定，以及执行结果如何不可篡改对账。
 
@@ -224,7 +224,7 @@ python -m demos.http_gateway
 # 运行自动化多角色测试客户端验证端到端调用流
 python -m demos.http_gateway --client
 ```
-详细配置与鉴权说明见 [HTTP 安全网关说明](../demos/http_gateway/README_cn.md)。
+详细配置与鉴权说明见 [HTTP 安全网关说明](../demos/http_gateway/README_CN.md)。
 
 ### 5.2 Model Context Protocol (MCP) 标准接入
 将 AbloEx 治理内核封装为符合 Anthropic MCP 协议的受控工具服务：
