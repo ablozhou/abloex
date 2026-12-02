@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="imgs/abloex-text.png" alt="AbloEx" width="160">
+</p>
+
 # AbloEx 核心安全价值与多 Agent 框架治理白皮书
 
 [English](whitepaper.md) | [简体中文](whitepaper_cn.md) · [首页](../README_cn.md) · [技术架构](technical_architecture_cn.md) · [用户指南](user_guide_cn.md)

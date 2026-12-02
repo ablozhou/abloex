@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/imgs/abloex-text.png" alt="AbloEx" width="220">
+</p>
+
 # AbloEx
 
 [English](README.md) | [Simplified Chinese](README_cn.md) · [Whitepaper](docs/whitepaper.md) · [User Guide](docs/user_guide.md) · [Architecture](docs/technical_architecture.md) · [Configuration](docs/configuration.md)

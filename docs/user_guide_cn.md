@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="imgs/abloex.png" alt="AbloEx" width="96">
+</p>
+
 # AbloEx 用户指南
 
 [English](user_guide.md) | [简体中文](user_guide_cn.md) · [首页](../README_cn.md) · [配置参考](configuration_cn.md)

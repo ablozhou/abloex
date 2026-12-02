@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="imgs/abloex.png" alt="AbloEx" width="96">
+</p>
+
 # AbloEx Technical Architecture and Security Specification
 
 [English](technical_architecture.md) | [Simplified Chinese](technical_architecture_cn.md)

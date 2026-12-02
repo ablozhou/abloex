@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="imgs/abloex-text.png" alt="AbloEx" width="160">
+</p>
+
 # AbloEx Core Security Value & Multi-Agent Framework Governance Whitepaper
 
 [English](whitepaper.md) | [Simplified Chinese](whitepaper_cn.md) · [Home](../README.md) · [Architecture](technical_architecture.md) · [User Guide](user_guide.md)
