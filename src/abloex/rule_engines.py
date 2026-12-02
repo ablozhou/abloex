@@ -199,9 +199,7 @@ class RegorusRuleEvaluator:
                 query = condition
             else:
                 wrapped = (
-                    "package abloex.rule\n"
-                    "default allow := false\n"
-                    f"allow if {{ {condition} }}\n"
+                    f"package abloex.rule\ndefault allow := false\nallow if {{ {condition} }}\n"
                 )
                 engine.add_policy(f"{rule_id}.rego", wrapped)
                 query = "data.abloex.rule.allow"
@@ -276,9 +274,7 @@ class RuleEngineRegistry:
         *,
         policy_text: str | None = None,
     ) -> bool:
-        return self.get(engine_id).evaluate(
-            rule_id, condition, context, policy_text=policy_text
-        )
+        return self.get(engine_id).evaluate(rule_id, condition, context, policy_text=policy_text)
 
 
 def default_rule_engines() -> RuleEngineRegistry:

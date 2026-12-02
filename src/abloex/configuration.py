@@ -362,7 +362,15 @@ class ConfiguredPolicy(Policy):
         object.__setattr__(self, "_config", config)
         object.__setattr__(self, "_rule_engines", rule_engines or default_rule_engines())
         object.__setattr__(self, "_clock", clock)
-        for name in ("projects", "users", "groups", "workloads", "roles", "resources", "identities"):
+        for name in (
+            "projects",
+            "users",
+            "groups",
+            "workloads",
+            "roles",
+            "resources",
+            "identities",
+        ):
             object.__setattr__(self, "_" + name, {v.id: v for v in getattr(config, name)})
         people = {
             i.id: Principal(
@@ -606,7 +614,9 @@ class ConfiguredPolicy(Policy):
                             "project_ids": list(principal.project_ids),
                             "roles": roles,
                             "groups": sorted(
-                                g.id for g in self._config.groups if principal.subject_id in g.members
+                                g.id
+                                for g in self._config.groups
+                                if principal.subject_id in g.members
                             ),
                             "attributes": principal_attrs,
                         },

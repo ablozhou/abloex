@@ -71,7 +71,9 @@ class RuleEngineTests(unittest.TestCase):
     def test_pluggable_abac_condition_evaluation_and_explicit_deny(self):
         doc = _base_config()
         doc["rule_engine"] = "cel"
-        doc["policies"][1]["condition"] = "args.amount <= 500 && resource.attributes.status == 'active'"
+        doc["policies"][1]["condition"] = (
+            "args.amount <= 500 && resource.attributes.status == 'active'"
+        )
         doc["policies"].append(
             {
                 "id": "deny-high-risk-currency",
@@ -84,9 +86,15 @@ class RuleEngineTests(unittest.TestCase):
 
         def fake_cel(_rule_id, cond, ctx: RuleEvaluationContext):
             if "args.amount <= 500" in cond:
-                return ctx.arguments.get("amount", 0) <= 500 and ctx.resource["attributes"]["status"] == "active"
+                return (
+                    ctx.arguments.get("amount", 0) <= 500
+                    and ctx.resource["attributes"]["status"] == "active"
+                )
             if "args.amount > 800" in cond:
-                return ctx.resource["attributes"]["currency"] == "USD" and ctx.arguments.get("amount", 0) > 800
+                return (
+                    ctx.resource["attributes"]["currency"] == "USD"
+                    and ctx.arguments.get("amount", 0) > 800
+                )
             return False
 
         registry = RuleEngineRegistry({"cel": CallableRuleEvaluator("cel", fake_cel)})
@@ -142,7 +150,9 @@ class RuleEngineTests(unittest.TestCase):
         class FakeCedar:
             @staticmethod
             def is_authorized(req, policies, entities):
-                return "ALLOW" if req["context"]["units"] <= 500 and "permit" in policies else "DENY"
+                return (
+                    "ALLOW" if req["context"]["units"] <= 500 and "permit" in policies else "DENY"
+                )
 
         cedar = CedarRuleEvaluator(cedarpy_module=FakeCedar)
         self.assertTrue(cedar.evaluate("r1", "permit(principal, action, resource);", ctx))
@@ -259,7 +269,9 @@ class RuleEngineTests(unittest.TestCase):
         # Missing principal attribute fails closed with POLICY_ATTRIBUTE_MISSING
         doc_missing = deepcopy(doc)
         del doc_missing["users"][0]["attributes"]["department"]
-        missing_policy = ConfiguredPolicy(doc_missing, rule_engines=registry, clock=lambda: 1796119200.0)
+        missing_policy = ConfiguredPolicy(
+            doc_missing, rule_engines=registry, clock=lambda: 1796119200.0
+        )
         missing = missing_policy.evaluate(
             executor,
             "orders.refund",
