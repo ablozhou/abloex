@@ -16,6 +16,7 @@
 </p>
 
 ---
+<h1 align="center"> This repository has change name to Airlock. <br/> Please refer to <a href="https://github.com/ablozhou/airlok"> Airlock </a> for the newer version. </h1>
 
 AbloEx solves the fundamental security, delegation, and governance bottlenecks when multi-agent applications operate in enterprise production environments and mission-critical workflows (such as automated treasury disbursements, infrastructure management, and governed data pipelines). It physically decouples large language model (LLM) task planning from deterministic security authorization, ensuring that every tool invocation is bounded by mathematically proven permissions, unbypassable budget ceilings, spoof-proof human-in-the-loop approvals, and single-use cryptographic permits.
 
